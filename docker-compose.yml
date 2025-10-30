@@ -1,0 +1,43 @@
+version: "3.8"
+services:
+  mysqldb:
+    image: mysql:8.0
+    container_name: gakushuhub_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: SecretPwd!
+      MYSQL_DATABASE: gakushuhub
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD} || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: src/GakushūHub.Api/Dockerfile
+    container_name: gakushuhub_api
+    depends_on:
+      mysqldb:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+    ports:
+      - "5000:80"
+    restart: unless-stopped
+    deploy:
+      restart_policy:
+        condition: on-failure
+
+volumes:
+  mysql-data:
